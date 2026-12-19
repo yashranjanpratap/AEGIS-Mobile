@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d18">
+<title>AEGIS Mobile — Flight Simulator</title>
+<style>
+:root{color-scheme:dark;--cyan:#55e7ff;--panel:rgba(8,16,30,.82);--line:rgba(91,218,255,.28)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a13;color:#eaf8ff;font-family:Inter,system-ui,Segoe UI,sans-serif}canvas{display:block;position:fixed;inset:0;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:env(safe-area-inset-top,12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.brand,.stat,.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 8px 30px #0005}.brand{padding:10px 14px;border-radius:12px}.brand b{letter-spacing:.22em;color:var(--cyan);font-size:14px}.brand small{display:block;color:#91a9bb;font-size:10px;letter-spacing:.12em;margin-top:3px}.stats{display:flex;gap:7px}.stat{padding:8px 10px;border-radius:10px;min-width:70px;text-align:center}.stat small{display:block;color:#8da8ba;font-size:9px;letter-spacing:.1em}.stat strong{font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums}
+#centerMsg{position:absolute;top:22%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 12px #000;white-space:nowrap}#centerMsg strong{font-size:clamp(18px,3vw,28px);letter-spacing:.16em}#centerMsg span{display:block;font-size:11px;color:#a9c2d2;letter-spacing:.18em;margin-top:5px}
+.panel{pointer-events:auto;border-radius:14px;padding:12px}.leftPanel{position:absolute;left:14px;bottom:18px;width:205px}.rightPanel{position:absolute;right:14px;bottom:18px;width:180px}.panel h3{font-size:10px;letter-spacing:.2em;color:var(--cyan);margin:0 0 10px}.panel p{font-size:11px;color:#a9bfce;line-height:1.45;margin:7px 0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}button{pointer-events:auto;background:#12263a;color:#eaf8ff;border:1px solid var(--line);border-radius:9px;padding:9px 8px;font-weight:650;font-size:11px;cursor:pointer}button:active,button.active{background:#16435a;border-color:var(--cyan);color:var(--cyan)}button.wide{width:100%;margin-top:7px}
+#joystick{display:none;position:absolute;left:24px;bottom:34px;width:132px;height:132px;border:1px solid #8cecff66;border-radius:50%;background:#10283c77;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:52px;height:52px;left:39px;top:39px;border-radius:50%;background:#62eaff55;border:1px solid #8cecff;box-shadow:0 0 22px #32caff44}
+#touchBtns{display:none;position:absolute;right:18px;bottom:34px;gap:9px;pointer-events:auto}.touchBtn{width:62px;height:62px;border-radius:50%;background:#10283cbb;border:1px solid #7beaff88;color:var(--cyan);font-size:10px}
+#help{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));display:none;pointer-events:auto}.helpGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.key{color:var(--cyan);font-weight:700}.muted{color:#93aebf;font-size:11px}
+@media(max-width:700px){.stats .stat:nth-child(3){display:none}.leftPanel{display:none}.rightPanel{width:150px;bottom:15px;right:12px}.top{left:10px;right:10px}.stat{min-width:58px;padding:7px}.brand{padding:8px 10px}#joystick,#touchBtns{display:block}#centerMsg{top:19%}#centerMsg span{font-size:9px}.rightPanel{bottom:166px}.rightPanel .actions{grid-template-columns:1fr 1fr}}
+@media(max-height:520px) and (orientation:landscape){.rightPanel{bottom:8px}.leftPanel{bottom:8px}.top{top:6px}#centerMsg{top:15%}#joystick{width:108px;height:108px;bottom:10px}#stick{left:31px;top:31px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top">
+  <div class="brand"><b>AEGIS</b><small>MOBILE FLIGHT SYSTEM</small></div>
+  <div class="stats"><div class="stat"><small>ALTITUDE</small><strong id="alt">120 m</strong></div><div class="stat"><small>SPEED</small><strong id="speed">0 km/h</strong></div><div class="stat"><small>MODE</small><strong id="modeLabel">FLIGHT</strong></div></div>
+ </div>
+ <div id="centerMsg"><strong>FREE FLIGHT</strong><span>EXPLORE THE CITY · NO COMBAT</span></div>
+ <section class="panel leftPanel"><h3>FLIGHT SYSTEM</h3><p><span class="key">W / S</span> — forward / reverse<br><span class="key">A / D</span> — strafe<br><span class="key">↑ / ↓</span> — rise / descend<br><span class="key">Shift</span> — boost<br><span class="key">Mouse</span> — look around</p><button class="wide" id="helpBtn">CONTROL GUIDE</button></section>
+ <section class="panel rightPanel"><h3>CONFIGURATION</h3><div class="actions"><button id="suitBtn">CHANGE SUIT</button><button id="modeBtn">HOVER MODE</button><button id="resetBtn">RESET</button><button id="viewBtn">CAMERA</button></div></section>
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="touchBtns"><button class="touchBtn" id="upBtn">RISE</button><button class="touchBtn" id="boostBtn">BOOST</button><button class="touchBtn" id="downBtn">DROP</button></div>
+ <section id="help" class="panel"><h3>HOW TO FLY</h3><div class="helpGrid"><p><span class="key">WASD</span><br>Move</p><p><span class="key">↑ / ↓</span><br>Altitude</p><p><span class="key">SHIFT</span><br>Boost</p><p><span class="key">MOUSE</span><br>Look around</p></div><p class="muted">On mobile, drag the left joystick to steer. Use RISE, DROP and BOOST on the right. This prototype is an exploration-only flight experience.</p><button class="wide" id="closeHelp">CLOSE</button></section>
+</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ab5ce);scene.fog=new THREE.Fog(0x8ab5ce,180,950);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x33475a,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-100,180,90);sun.castShadow=true;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({color:0x334c55,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-3;ground.receiveShadow=true;scene.add(ground);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(1800,500),new THREE.MeshStandardMaterial({color:0x287c9b,roughness:.3,metalness:.2}));water.rotation.x=-Math.PI/2;water.position.set(0,-2.7,-420);scene.add(water);
+const grid=new THREE.GridHelper(1400,70,0x6e9ba8,0x537783);grid.position.y=-2.8;scene.add(grid);
+const city=new THREE.Group();scene.add(city);
+const mats=[0x526a7e,0x657d8c,0x384e63,0x82939a,0x445a70].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.78}));
+for(let x=-9;x<=9;x++)for(let z=-10;z<=7;z++){if(Math.abs(x)<2&&Math.abs(z)<2)continue;const h=THREE.MathUtils.randFloat(12,78),w=THREE.MathUtils.randFloat(9,17),d=THREE.MathUtils.randFloat(9,17);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats[Math.floor(Math.random()*mats.length)]);b.position.set(x*29,h/2-3,z*29);b.castShadow=true;b.receiveShadow=true;city.add(b);const windows=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.35,.08),new THREE.MeshBasicMaterial({color:0x9dd9e5}));for(let yy=5;yy<h-3;yy+=6){const win=windows.clone();win.position.set(b.position.x,yy,b.position.z+d/2+.05);city.add(win)}}
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(18,22,2,48),new THREE.MeshStandardMaterial({color:0x273f53,metalness:.5,roughness:.4}));platform.position.set(0,-1,0);scene.add(platform);
+const player=new THREE.Group();scene.add(player);
+const suitColors=[0x20c9ef,0xff8b3d,0x9b82ff,0x8be2b0];let suitIndex=0;
+const core=new THREE.Mesh(new THREE.CapsuleGeometry(.8,2.2,5,10),new THREE.MeshStandardMaterial({color:suitColors[0],metalness:.65,roughness:.25}));core.rotation.z=Math.PI/2;player.add(core);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.68,16,12),new THREE.MeshStandardMaterial({color:0xdceaf0,metalness:.4,roughness:.25}));head.position.set(0,.2,1.35);player.add(head);
+const wingMat=new THREE.MeshStandardMaterial({color:0x172c40,metalness:.7,roughness:.25});
+for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.8,.22,.8),wingMat);wing.position.set(side*1.3,-.1,-.3);wing.rotation.z=side*.15;player.add(wing)}
+const glow=new THREE.PointLight(0x35ddff,3,18);glow.position.set(0,-.2,-1);player.add(glow);
+player.position.set(0,25,50);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let yaw=0,pitch=0,hover=false,third=true,velocity=new THREE.Vector3(),joystick={x:0,y:0},touchRise=false,touchDrop=false,boost=false;
+let dragging=false,last={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;last={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-= (e.clientX-last.x)*.003;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-last.y)*.002,-.8,.8);last={x:e.clientX,y:e.clientY}}});
+function bindHold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>fn(false)))}
+bindHold('upBtn',v=>touchRise=v);bindHold('downBtn',v=>touchDrop=v);bindHold('boostBtn',v=>boost=v);
+const joy=document.getElementById('joystick'),stick=document.getElementById('stick');let joyActive=false;
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=42,len=Math.hypot(dx,dy),scale=Math.min(1,max/(len||1));joystick.x=dx*scale/max;joystick.y=dy*scale/max;stick.style.transform=`translate(${joystick.x*42}px,${joystick.y*42}px)`}
+joy.addEventListener('pointerdown',e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joyActive)joyMove(e)});function joyEnd(){joyActive=false;joystick={x:0,y:0};stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+document.getElementById('suitBtn').onclick=()=>{suitIndex=(suitIndex+1)%suitColors.length;core.material.color.setHex(suitColors[suitIndex]);glow.color.setHex(suitColors[suitIndex]);};
+document.getElementById('modeBtn').onclick=()=>{hover=!hover;document.getElementById('modeLabel').textContent=hover?'HOVER':'FLIGHT';document.getElementById('modeBtn').textContent=hover?'FLIGHT MODE':'HOVER MODE'};
+document.getElementById('resetBtn').onclick=()=>{player.position.set(0,25,50);velocity.set(0,0,0);yaw=0;pitch=0};
+document.getElementById('viewBtn').onclick=()=>third=!third;
+document.getElementById('helpBtn').onclick=()=>document.getElementById('help').style.display='block';document.getElementById('closeHelp').onclick=()=>document.getElementById('help').style.display='none';
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let f=(keys.w?1:0)-(keys.s?1:0)-joystick.y;let side=(keys.d?1:0)-(keys.a?1:0)+joystick.x;let vertical=(keys.arrowup||keys.r?1:0)-(keys.arrowdown||keys.f?1:0)+(touchRise?1:0)-(touchDrop?1:0);const fast=keys.shift||boost;const max=fast?105:hover?18:58;const desired=forward.multiplyScalar(f*max).add(right.multiplyScalar(side*max*.8));desired.y=vertical*(hover?20:42);velocity.lerp(desired,1-Math.exp(-(hover?3:1.8)*dt));player.position.addScaledVector(velocity,dt);player.position.y=Math.max(3,Math.min(240,player.position.y));player.rotation.y=yaw;player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,-side*.3,.08);player.rotation.x=THREE.MathUtils.lerp(player.rotation.x,-vertical*.08,.08);
+const camOffset=third?new THREE.Vector3(0,5,13):new THREE.Vector3(0,1.2,-.5);camOffset.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const target=player.position.clone().add(new THREE.Vector3(0,1,0));camera.position.lerp(player.position.clone().add(camOffset),1-Math.exp(-4*dt));camera.lookAt(target.clone().add(new THREE.Vector3(Math.sin(yaw)*10, pitch*12,-Math.cos(yaw)*10)));
+document.getElementById('alt').textContent=Math.round(player.position.y*4)+' m';document.getElementById('speed').textContent=Math.round(velocity.length()*3.6)+' km/h';renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
